@@ -9,14 +9,14 @@
     "url": "https://github.com/sottle/plugin-sdk.git"
   },
   "homepage": "https://github.com/sottle/plugin-sdk#readme",
-  "types": "./src/index.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts"
+      "types": "./dist/index.d.ts"
     }
   },
   "files": [
-    "src/index.ts",
+    "dist",
     "README.md",
     "LICENSE"
   ],
@@ -24,10 +24,12 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "clean": "rm -rf dist",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "prepublishOnly": "npm run clean && npm run build"
   },
   "devDependencies": {
-    "@types/bun": "latest",
     "typescript": "^5.8.0"
   }
 }
