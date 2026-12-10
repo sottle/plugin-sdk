@@ -1,6 +1,6 @@
 # Sottle Source Plugin Developer Guide
 
-> **Audience**: Plugin authors building custom inspiration & knowledge sources for Sottle (e.g., Notion, Feishu, Raindrop, Are.na, Readwise, Flomo, Linear, Apple Notes).  
+> **Audience**: Plugin authors building custom inspiration & knowledge sources for Sottle (e.g., Notion, Feishu / Lark, Raindrop, Instapaper, Zotero, Eagle, Are.na, Flomo).  
 > **Stack**: TypeScript / JavaScript → bundled to a single ESM file (`dist/index.mjs`), executed locally by Sottle on Node 20+ / Bun.
 
 ---
@@ -246,17 +246,75 @@ See [`src/index.ts`](../src/index.ts) for the complete `SottleSourcePlugin`, `No
 
 ---
 
-## 5. Packaging & Submitting to `sottle/plugins`
+## 5. Packaging & Submitting to the Sottle Plugin Marketplace (`sottle/plugins`)
 
-Ensure your bundle has **zero external `node_modules`**:
+Sottle distributes official and community plugins via a static, SHA-256-verified registry hosted on GitHub Pages (`https://sottle.github.io/plugins/registry.json`).
+
+### 5.1 Official vs Community vs Local Dev Provenance & Namespace Rules
+
+Sottle enforces clear trust boundaries between three plugin provenance tiers:
+
+| Tier | Where It Lives | Allowed `id` Format | Badge in Sottle |
+| --- | --- | --- | --- |
+| **Official** | `sottle/plugins/official/*` (maintained by Sottle) | `sottle.<name>` (reserved) | `Official` |
+| **Community** | `sottle/plugins/registry/plugins/<id>.json` (PR-submitted) | `<your-handle>.<name>` or `community.<name>` | `Community` |
+| **Local Dev** | Loaded via `Load Local Folder…` or dropped into `~/Library/Application Support/Sottle/plugins/` | Any valid non-reserved ID | `Local` |
+
+CI (`scripts/validate-plugins.mjs`) strictly enforces:
+- **`sottle.*` namespace is reserved** exclusively for official plugins under `official/`. Community PRs cannot use a `sottle.*` ID or `"author": "Sottle"`.
+- **Reserved built-in `sourceType` values** (`github`, `obsidian`, `x`, `rss`, `arxiv`, `session`) cannot be claimed by any plugin.
+- **Registry filename must match plugin ID**: `registry/plugins/<id>.json`.
+- **`official` flag is server/build-assigned**: `build-registry.mjs` always marks community entries `"official": false` regardless of input.
+
+### 5.2 Build a Clean, Self-Contained Archive
+
+Ensure your bundle has **zero external `node_modules`** and contains only `manifest.json`, `dist/index.mjs`, and optional icon assets. Sottle supports both **`.tar.gz`** (recommended) and **`.zip`**:
 
 ```bash
 bun run typecheck
 bun run build
 mkdir -p release && cp manifest.json release/ && cp -R dist release/
 [ -f icon.png ] && cp icon.png release/
-cd release && zip -r ../sottle-source-raindrop-0.1.0.zip .
-shasum -a 256 ../sottle-source-raindrop-0.1.0.zip
+tar -czf sottle-source-raindrop-0.1.0.tar.gz -C release .
+shasum -a 256 sottle-source-raindrop-0.1.0.tar.gz
+stat -f%z sottle-source-raindrop-0.1.0.tar.gz   # byteSize on macOS
 ```
 
-Upload the ZIP to a tagged GitHub Release on your plugin repository, then open a PR to **[`sottle/plugins`](https://github.com/sottle/plugins)** adding `registry/plugins/<your-plugin-id>.json`.
+Upload the archive to a tagged GitHub Release on your plugin repository.
+
+### 5.3 Submit `registry/plugins/<your-plugin-id>.json`
+
+Open a PR to **[`sottle/plugins`](https://github.com/sottle/plugins)** adding `registry/plugins/community.raindrop.json`:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "community.raindrop",
+  "sourceType": "raindrop",
+  "name": "Raindrop",
+  "shortBadge": "RD",
+  "version": "0.1.0",
+  "description": "Sync bookmarks, highlights, and tags from Raindrop.io.",
+  "author": "your-github-handle",
+  "homepage": "https://github.com/you/sottle-source-raindrop",
+  "category": "bookmarks",
+  "icon": {
+    "sfSymbol": "bookmark"
+  },
+  "permissions": {
+    "filesystem": [],
+    "network": ["api.raindrop.io"]
+  },
+  "minNodeVersion": "20",
+  "downloadUrl": "https://github.com/you/sottle-source-raindrop/releases/download/v0.1.0/sottle-source-raindrop-0.1.0.tar.gz",
+  "sha256": "<64-character lowercase SHA-256 hex digest>",
+  "byteSize": 8420
+}
+```
+
+### 5.4 Verification, Hot-Install & Upgrades
+
+1. **CI PR Check**: `sottle/plugins` validates your JSON descriptor automatically (`node scripts/validate-plugins.mjs`).
+2. **Auto-Publish**: On merge to `main`, GitHub Actions rebuilds and deploys `https://sottle.github.io/plugins/registry.json`.
+3. **In-App Install & Upgrade**: Inside **Sottle → Settings → Plugins → Marketplace**, Sottle downloads your archive, **strictly verifies `CryptoKit.SHA256` against `sha256` before extraction**, validates `manifest.json` and path-traversal safety, and atomically installs/upgrades into `~/Library/Application Support/Sottle/plugins/<id>/` with zero restart — preserving the user's saved config, Keychain/local secrets, and archived items.
+4. **Releasing an Update**: Bump `version` in `manifest.json`, upload the new archive, and open a PR updating `version`, `downloadUrl`, `sha256`, and `byteSize` in `registry/plugins/<id>.json`. Sottle detects semver upgrades automatically and offers one-click **Update to vX.Y.Z**.
