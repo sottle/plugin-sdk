@@ -241,8 +241,8 @@ See [`src/index.ts`](../src/index.ts) for the complete `SottleSourcePlugin`, `No
 ## 4. Local Development & Hot-Reload Inside Sottle
 
 1. Run `bun run dev` in your plugin folder to watch-bundle `dist/index.mjs`.
-2. Open **Sottle → Settings → Plugins → Marketplace → Load Local Folder…** and pick your plugin directory.
-3. Every **Test Connection** or **Sync Now** spawns a fresh subprocess, so edits take effect immediately with zero app restart.
+2. Open **Sottle → Settings → Plugins → Local**, then drag your plugin directory onto the panel or click **Add Folder…**.
+3. Click your plugin to configure it — every **Test** or **Sync Now** spawns a fresh subprocess, so edits take effect immediately with zero app restart.
 
 ---
 
@@ -316,5 +316,5 @@ Open a PR to **[`sottle/plugins`](https://github.com/sottle/plugins)** adding `r
 
 1. **CI PR Check**: `sottle/plugins` validates your JSON descriptor automatically (`node scripts/validate-plugins.mjs`).
 2. **Auto-Publish**: On merge to `main`, GitHub Actions rebuilds and deploys `https://sottle.mageek.build/plugins/registry.json` (and updates the showcase at `https://sottle.mageek.build/plugins/`).
-3. **In-App & Deep-Link Install**: Inside **Sottle → Settings → Plugins → Marketplace** (or by clicking **Install** on `https://sottle.mageek.build/plugins/`, which opens `sottle://plugins/install?id=<plugin-id>` for in-app confirmation), Sottle downloads your archive, **strictly verifies `CryptoKit.SHA256` against `sha256` before extraction**, validates `manifest.json` and path-traversal safety, and atomically installs/upgrades into `~/Library/Application Support/Sottle/plugins/<id>/` with zero restart — preserving the user's saved config, Keychain/local secrets, and archived items.
+3. **In-App & Deep-Link Install**: Inside **Sottle → Settings → Plugins → Marketplace** (or by clicking **Install** on `https://sottle.mageek.build/plugins/`, which opens `sottle://plugins/install?id=<plugin-id>` for in-app confirmation), Sottle downloads your archive, **strictly verifies `CryptoKit.SHA256` against `sha256` before extraction**, validates `manifest.json` and path-traversal safety, and atomically installs/upgrades into `~/Library/Application Support/Sottle/plugins/<id>/` with zero restart — preserving the user's saved config, isolated local secrets, and archived items.
 4. **Releasing an Update**: Bump `version` in `manifest.json`, upload the new archive, and open a PR updating `version`, `downloadUrl`, `sha256`, and `byteSize` in `registry/plugins/<id>.json`. Sottle detects semver upgrades automatically and offers one-click **Update** in both **Installed** and **Marketplace**.
