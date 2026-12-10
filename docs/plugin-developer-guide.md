@@ -258,7 +258,7 @@ Sottle enforces clear trust boundaries between three plugin provenance tiers:
 | --- | --- | --- | --- |
 | **Official** | `sottle/plugins/official/*` (maintained by Sottle) | `sottle.<name>` (reserved) | `Official` |
 | **Community** | `sottle/plugins/registry/plugins/<id>.json` (PR-submitted) | `<your-handle>.<name>` or `community.<name>` | `Community` |
-| **Local Dev** | Loaded via `Load Local Folder…` or dropped into `~/Library/Application Support/Sottle/plugins/` | Any valid non-reserved ID | `Local` |
+| **Local Dev** | Added via **Settings → Plugins → Local** (drag-and-drop or `Add Folder…`) | Any valid non-reserved ID | `Local` |
 
 CI (`scripts/validate-plugins.mjs`) strictly enforces:
 - **`sottle.*` namespace is reserved** exclusively for official plugins under `official/`. Community PRs cannot use a `sottle.*` ID or `"author": "Sottle"`.
@@ -316,5 +316,5 @@ Open a PR to **[`sottle/plugins`](https://github.com/sottle/plugins)** adding `r
 
 1. **CI PR Check**: `sottle/plugins` validates your JSON descriptor automatically (`node scripts/validate-plugins.mjs`).
 2. **Auto-Publish**: On merge to `main`, GitHub Actions rebuilds and deploys `https://sottle.mageek.build/plugins/registry.json` (and updates the showcase at `https://sottle.mageek.build/plugins/`).
-3. **In-App Install & Upgrade**: Inside **Sottle → Settings → Plugins → Marketplace**, Sottle downloads your archive, **strictly verifies `CryptoKit.SHA256` against `sha256` before extraction**, validates `manifest.json` and path-traversal safety, and atomically installs/upgrades into `~/Library/Application Support/Sottle/plugins/<id>/` with zero restart — preserving the user's saved config, Keychain/local secrets, and archived items.
-4. **Releasing an Update**: Bump `version` in `manifest.json`, upload the new archive, and open a PR updating `version`, `downloadUrl`, `sha256`, and `byteSize` in `registry/plugins/<id>.json`. Sottle detects semver upgrades automatically and offers one-click **Update to vX.Y.Z**.
+3. **In-App & Deep-Link Install**: Inside **Sottle → Settings → Plugins → Marketplace** (or by clicking **Install** on `https://sottle.mageek.build/plugins/`, which opens `sottle://plugins/install?id=<plugin-id>` for in-app confirmation), Sottle downloads your archive, **strictly verifies `CryptoKit.SHA256` against `sha256` before extraction**, validates `manifest.json` and path-traversal safety, and atomically installs/upgrades into `~/Library/Application Support/Sottle/plugins/<id>/` with zero restart — preserving the user's saved config, Keychain/local secrets, and archived items.
+4. **Releasing an Update**: Bump `version` in `manifest.json`, upload the new archive, and open a PR updating `version`, `downloadUrl`, `sha256`, and `byteSize` in `registry/plugins/<id>.json`. Sottle detects semver upgrades automatically and offers one-click **Update** in both **Installed** and **Marketplace**.
